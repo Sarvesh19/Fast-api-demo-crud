@@ -1,0 +1,52 @@
+-- Organizations table
+CREATE TABLE organizations (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    founded_year INTEGER,
+    industry VARCHAR(50),
+    location VARCHAR(100),
+    website VARCHAR(200),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
+);
+
+-- Departments table (manager_id is now nullable)
+CREATE TABLE departments (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    organization_id INTEGER REFERENCES organizations(id) ON DELETE CASCADE NOT NULL,
+    manager_id INTEGER, -- Made nullable, no longer required
+    budget DECIMAL(12,2),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
+);
+
+-- Employees table (employee_id will be auto-generated)
+CREATE TABLE employees (
+    id SERIAL PRIMARY KEY,
+    employee_id VARCHAR(20) UNIQUE NOT NULL, -- Will be auto-generated
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    phone VARCHAR(20),
+    position VARCHAR(100),
+    department_id INTEGER REFERENCES departments(id) ON DELETE SET NULL,
+    organization_id INTEGER REFERENCES organizations(id) ON DELETE CASCADE NOT NULL,
+    salary DECIMAL(10,2),
+    hire_date DATE,
+    status VARCHAR(20) DEFAULT 'active' CHECK (status IN ('active', 'inactive', 'terminated')),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT TIMEZONE('utc'::text, NOW()) NOT NULL
+);
+
+-- Add foreign key for manager_id in departments (nullable)
+ALTER TABLE departments ADD CONSTRAINT fk_department_manager 
+FOREIGN KEY (manager_id) REFERENCES employees(id) ON DELETE SET NULL;
+
+-- Create indexes for better performance
+CREATE INDEX idx_employees_organization_id ON employees(organization_id);
+CREATE INDEX idx_employees_department_id ON employees(department_id);
+CREATE INDEX idx_departments_organization_id ON departments(organization_id);
+CREATE INDEX idx_employees_employee_id ON employees(employee_id);
